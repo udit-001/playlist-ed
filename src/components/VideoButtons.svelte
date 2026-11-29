@@ -12,36 +12,37 @@
 </div>
 
 <script>
-    import { lessons, sidebarQuery, prevVideo, nextVideo } from '../store/state.js';
+    import { lessons, sidebarQuery, completedVideos, prevVideo, nextVideo } from '../store/state.js';
+    import { sidebarSort } from '../store/sort.js';
+    import { sortVideos } from '../lib/sortVideos.js';
     export let loading;
     export let videoId;
-    var currentIndex;
-    var queryset;
 
+    // Neighbours follow the visible order, so Next never jumps to a video that is
+    // not next on screen. The completed/incomplete filter is deliberately not
+    // applied: marking the current video complete would otherwise move the very
+    // buttons you are about to press.
     $: {
         if(Object.keys($lessons).length !== 0){
-            if ($sidebarQuery !== "") {
-                queryset = $lessons['videos'].filter(item => item.name.toLowerCase().includes($sidebarQuery.toLowerCase()));
-            } else {
-                queryset = $lessons['videos'];
-            }
+            const queryset = $sidebarQuery !== ""
+                ? $lessons['videos'].filter(item => item.name.toLowerCase().includes($sidebarQuery.toLowerCase()))
+                : $lessons['videos'];
 
-            currentIndex = queryset.findIndex(item => item['watchId'] == videoId);
+            const ordered = sortVideos(queryset, $sidebarSort, $completedVideos);
+            const currentIndex = ordered.findIndex(item => item['watchId'] == videoId);
             $prevVideo = "";
             $nextVideo = "";
 
-            if (currentIndex >= 0 && currentIndex <= queryset.length - 1) {
-                if (currentIndex !== 0) {
-                    $prevVideo = queryset[currentIndex - 1]['watchId'];
-                }
-                if (currentIndex !== queryset.length - 1) {
-                    $nextVideo = queryset[currentIndex + 1]['watchId'];
-                }
+            if (currentIndex > 0) {
+                $prevVideo = ordered[currentIndex - 1]['watchId'];
             }
-            if($nextVideo !== "" && $sidebarQuery !== "" && currentIndex !== queryset.length - 1){
+            if (currentIndex >= 0 && currentIndex < ordered.length - 1) {
+                $nextVideo = ordered[currentIndex + 1]['watchId'];
+            }
+            if($nextVideo !== "" && $sidebarQuery !== ""){
                 $nextVideo = $nextVideo + "?q=" + $sidebarQuery;
             }
-            if($prevVideo !== "" && $sidebarQuery !== "" && currentIndex !== 0){
+            if($prevVideo !== "" && $sidebarQuery !== ""){
                 $prevVideo = $prevVideo + "?q=" + $sidebarQuery;
             }
         }

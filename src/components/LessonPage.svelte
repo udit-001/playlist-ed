@@ -14,7 +14,7 @@
 <script>
     import { onMount } from 'svelte';
     import { fetchPlaylist, addRecentVideo } from '../store/playlist.js';
-    import { lessons, nextVideo, prevVideo, sidebarQuery, completedVideos, toastMessage } from '../store/state.js';
+    import { lessons, sidebarQuery, completedVideos, toastMessage } from '../store/state.js';
     import MarkCompleted from './MarkCompleted.svelte'
     import VideoEmbed from './VideoEmbed.svelte';
     import Sidebar from './Sidebar.svelte';
@@ -27,31 +27,18 @@
     export let query;
 
     var loading = true;
-    var currentIndex;
 
+	// Prev/Next are derived from the visible order in VideoButtons, so this page only
+	// loads the playlist and restores progress.
 	onMount(async () => {
         if(playlistId !== undefined){
             try{
                 if(Object.keys($lessons).length === 0 || $lessons['playlistId'] !== playlistId){
                     $lessons = await fetchPlaylist(playlistId);
-                    currentIndex = $lessons['videos'].findIndex(item => item['watchId'] == videoId);
-                    if(currentIndex > 0){
-                        $prevVideo = $lessons['videos'][currentIndex - 1]['watchId'];
-                    }
-                    if(currentIndex < $lessons['videos'].length - 1){
-                        $nextVideo = $lessons['videos'][currentIndex + 1]['watchId'];
-                    }
                     loading = false;
                     $completedVideos = [];
                 }
                 else{
-                    currentIndex = $lessons['videos'].findIndex(item => item['watchId'] == videoId);
-                    if(currentIndex > 0){
-                        $prevVideo = $lessons['videos'][currentIndex - 1]['watchId'];
-                    }
-                    if(currentIndex < $lessons.videos.length - 1){
-                        $nextVideo = $lessons['videos'][currentIndex + 1]['watchId'];
-                    }
                     loading = false;
                     $completedVideos = $lessons['completed'];
                 }

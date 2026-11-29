@@ -1,4 +1,4 @@
-<button type="button" class="btn btn-secondary rounded-end dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+<button type="button" class="btn btn-secondary dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Filter videos" title="Filter videos">
     {#if $sidebarFilter !== ""}<i class="bi bi-funnel-fill"></i>{:else}<i class="bi bi-funnel"></i>{/if}
 </button>
 <ul class="dropdown-menu">
@@ -15,8 +15,8 @@
 <script>
     import { sidebarFilter, completedVideos } from '../store/state';
     var filterOptions = [
-        {label: "All Videos", value: ""},
-        {label: "Incomplete Videos", value: "incomplete"},
-        {label: "Completed Videos", value: "completed"}
+        {label: "All videos", value: ""},
+        {label: "Incomplete videos", value: "incomplete"},
+        {label: "Completed videos", value: "completed"}
     ]
 </script>

@@ -41,13 +41,17 @@
 
 <script>
   import { lessons, sidebarQuery, sidebarFilter, completedVideos } from '../store/state.js';
+  import { sidebarSort } from '../store/sort.js';
+  import { sortVideos } from '../lib/sortVideos.js';
   import SidebarItem from './SidebarItem.svelte';
   import SidebarSearch from './SidebarSearch.svelte';
   export let loading;
   export let videoId;
-  var filteredVideos;
-  $: if(Object.keys($lessons).length > 0){
-      filteredVideos = $lessons['videos'].filter(item => {
+  var filteredVideos = [];
+
+  // Filter, then search, then order -- the same pipeline the helper line describes.
+  $: filteredVideos = sortVideos(
+    ($lessons['videos'] ?? []).filter(item => {
       const nameMatch = $sidebarQuery
         ? item.name.toLowerCase().includes($sidebarQuery.toLowerCase())
         : true;
@@ -59,6 +63,8 @@
           : true;
 
       return nameMatch && isCompleted;
-    })
-  }
+    }),
+    $sidebarSort,
+    $completedVideos
+  );
 </script>

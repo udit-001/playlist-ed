@@ -5,6 +5,7 @@
         <i class="bi bi-x"></i>
     </button>
     <SidebarFilter />
+    <SidebarSort />
     </div>
     <div id="search-help-block" class="form-text text-center">
         {filteredText}
@@ -13,21 +14,21 @@
 
 <script>
     import { sidebarQuery, sidebarFilter } from "../store/state";
+    import { sidebarSort } from "../store/sort";
     import { navigate } from "astro:transitions/client";
     import SidebarFilter from "./SidebarFilter.svelte";
-    var filteredText = "";
+    import SidebarSort from "./SidebarSort.svelte";
+    import { sortMode } from "../lib/sortVideos";
 
-    $: {
-        if($sidebarFilter === "completed"){
-            filteredText = "Showing completed videos";
-        }
-        else if($sidebarFilter === "incomplete"){
-            filteredText = "Showing incomplete videos";
-        }
-        else{
-            filteredText = "";
-        }
-    }
+    $: filterPhrase = $sidebarFilter === "completed"
+        ? "completed videos"
+        : $sidebarFilter === "incomplete"
+            ? "incomplete videos"
+            : "all videos";
+
+    $: sortPhrase = sortMode($sidebarSort).phrase;
+
+    $: filteredText = ["Showing " + filterPhrase, sortPhrase].filter(Boolean).join(", ");
 
     function clearQuery(){
         $sidebarQuery = "";
