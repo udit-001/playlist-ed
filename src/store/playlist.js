@@ -37,7 +37,7 @@ async function fetchPlaylistFromInvidious(playlistId){
         playlistThumbnail: data['playlistThumbnail'],
         videoCount: data['videoCount'],
         recentVideo: videos[0].videoId,
-        videos: videos.map(video => ({ name: video.title, watchId: video.videoId }))
+        videos: videos.map(video => ({ name: video.title, watchId: video.videoId, duration: video.lengthSeconds ?? null }))
     };
 }
 

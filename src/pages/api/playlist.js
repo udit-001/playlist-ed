@@ -1,4 +1,6 @@
 import { Innertube } from 'youtubei.js/cf-worker';
+import { readPlaylistItem } from '../../lib/playlistItem.js';
+import { fetchPublishedDates } from '../../lib/playlistFeed.js';
 
 // Reused across requests within the same isolate.
 let clientPromise;
@@ -31,22 +33,6 @@ function pickThumbnail(thumbnails, target = 480) {
     ).url;
 }
 
-// Entries come as PlaylistVideo (id) or LockupView (content_id); normalise both.
-function normalizeItem(item) {
-    if (!item) return null;
-
-    const isPlayable = item.content_type === undefined
-        || item.content_type === 'VIDEO'
-        || item.content_type === 'SHORT';
-
-    const watchId = item.id ?? (isPlayable ? item.content_id : undefined);
-    if (!watchId) return null;
-
-    const name = item.title?.toString?.() ?? item.metadata?.title?.toString?.() ?? '';
-
-    return { name, watchId };
-}
-
 // total_items reads like "26 videos" or "1,234 videos".
 function parseTotalItems(value) {
     const digits = String(value ?? '').replace(/[^\d]/g, '');
@@ -73,6 +59,10 @@ export async function GET({ url }) {
         return json({ error: 'Playlist lookup is unavailable right now. Try again in a moment.', detail: String(error?.message ?? error) }, 502);
     }
 
+    // Started alongside the lookup and awaited after it, so the feed adds no wall
+    // time when the lookup is slower. It resolves to an empty map on failure.
+    const publishedDates = fetchPublishedDates(playlistId);
+
     let first;
     try {
         first = await yt.getPlaylist(playlistId);
@@ -81,14 +71,16 @@ export async function GET({ url }) {
         return json({ error: 'Could not load that playlist. It may be private or deleted.', detail: String(error?.message ?? error) }, 404);
     }
 
+    const exactDates = await publishedDates;
     const info = first.info ?? {};
 
     // About 100 items per page, so page through to return long playlists whole.
+    const now = Date.now();
     const videos = [];
     let page = first;
     for (let i = 0; i < MAX_PAGES && page; i++) {
         for (const item of page.items ?? []) {
-            const video = normalizeItem(item);
+            const video = readPlaylistItem(item, { now, publishedDates: exactDates });
             if (video) videos.push(video);
         }
         if (!page.has_continuation) break;
